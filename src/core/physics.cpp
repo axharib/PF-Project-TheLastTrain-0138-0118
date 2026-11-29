@@ -1,212 +1,139 @@
 #include "physics.h"
 #include "util.h"
-#include "switches.h"
 
-// Movement validation and resource adjustments without structures
+// movement checks, energy/time and the bag
+// floors are 1-5 and rooms are 1-4 everywhere
 
-
-
+// is there a door, window, stairs or lift between the two rooms?
+// if yes, outConnType tells us which one
 bool isDirectlyConnected(int fromF, int fromR, int toF, int toR,
     const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
     char& outConnType)
 {
-
-    
-
     outConnType = CONN_NONE;
 
-    if (fromF != toF)
-    {
-        //lift1:
-
-        if ((fromF == 0 && toF == 1) || (fromF == 1 && toF == 0))
-        {
-            if ((fromR == toR) && (fromR == 1 || fromR == 2))
-            {
-                outConnType = CONN_LIFT1;
-                return true;
-            }
+    // same floor
+    if (fromF == toF && (toR == fromR + 1 || toR == fromR - 1)) {
+        int left_room = fromR;
+        if (toR < left_room) {
+            left_room = toR;
         }
+        char link = horizontalConn[fromF - 1][left_room - 1];
 
-        //lift2:
-
-        if ((fromF == 1) && (toF == 3 || toF == 4)
-            || (fromF == 3) && (toF == 4 || toF == 1)
-            || (fromF == 4) && (toF == 3 || toF == 1))
-        {
-            if ((fromR == toR) && fromR == 3)
-            {
-                outConnType = CONN_LIFT2;
-                return true;
-            }
-
+        if (link == CONN_DOOR || link == CONN_WINDOW || link == CONN_LOCKED_DOOR) {
+            outConnType = link;
+            return true;
         }
-            
-
-
-
-        if (fromR != toR)
-            return false;
-
-        if (fromR == 0)
-        {
-            if ((fromF == 2 && toF == 3) || (fromF == 3 && toF == 2))
-                return false;
-            if ((fromF == toF + 1) || (fromF == toF - 1))
-            {
-                outConnType = CONN_STAIRCASE;
-                return true;
-            }            
-        }
-
-        return false;
+        return false;   // wall or nothing
     }
 
-    if (fromR == toR)
-        return false;
+    // stairs
+    if (fromR == 1 && toR == 1) {
+        if ((fromF == 1 && toF == 2) || (fromF == 2 && toF == 1) ||   // S1
+            (fromF == 2 && toF == 3) || (fromF == 3 && toF == 2) ||   // S2
+            (fromF == 4 && toF == 5) || (fromF == 5 && toF == 4)) {   // S3
+            outConnType = CONN_STAIRCASE;
+            return true;
+        }
+    }
 
-    if ((fromR == toR + 1) || (fromR == toR - 1))
-    {
-        
+    // lift 1
+    if ((fromF == 1 && toF == 2) || (fromF == 2 && toF == 1)) {
+        if ((fromR == 2 || fromR == 3) && (toR == 2 || toR == 3)) {
+            outConnType = CONN_LIFT1;
+            return true;
+        }
+    }
 
-        int minimum;
-        if (fromR < toR)
-            minimum = fromR;
-        else
-            minimum = toR;
-        
-        char conn;
-        conn = horizontalConn[fromF][minimum];
-
-        if (conn == CONN_SOLID_WALL)
-            return false;
-        if (conn == CONN_NONE)
-            return false;
-
-        outConnType = conn;
-
+    // lift 2
+    bool from_lift2_stop = (fromR == 4 && (fromF == 2 || fromF == 4 || fromF == 5));
+    bool to_lift2_stop = (toR == 4 && (toF == 2 || toF == 4 || toF == 5));
+    if (from_lift2_stop && to_lift2_stop && fromF != toF) {
+        outConnType = CONN_LIFT2;
         return true;
-
-        
     }
 
     return false;
-
 }
 
-bool canTraverse(int fromFloor, int fromRoom, int targetFloor, int targetRoom, char connType,
+// is this link valid to go through
+bool canTraverse(char connType,
     const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
-    int emergencyTripsLeft, bool lift2Operational) 
+    int emergencyTripsLeft, bool lift2Operational)
 {
-
+    // always open
     if (connType == CONN_DOOR || connType == CONN_WINDOW ||
-        connType == CONN_STAIRCASE || connType == CONN_LIFT1)
+        connType == CONN_STAIRCASE || connType == CONN_LIFT1) {
         return true;
+    }
 
-   
-    if (connType == CONN_SOLID_WALL)
-        return false;
-    if (connType == CONN_NONE)
-        return false;
-   
+    // locked door
+    if (connType == CONN_LOCKED_DOOR) {
+        return hasItem(inventory, inventoryCount, ENT_MASTER_KEY);
+    }
 
-
-    if (connType == CONN_LOCKED_DOOR)
-        return (hasItem(inventory, inventoryCount, ENT_MASTER_KEY));
-
-    
-    if (connType == CONN_LIFT2)
+    // lift 2 needs to be fixed, or an emergency trip left
+    if (connType == CONN_LIFT2) {
         return lift2Operational || emergencyTripsLeft > 0;
-
+    }
 
     return false;
-
-
 }
 
+// adds the changes to energy and time
 void applyResourceDelta(int& energy, int& time, int deltaEnergy, int deltaTime)
-
 {
-    
-    energy += deltaEnergy;
-
-    if (energy > MAX_ENERGY)
-        energy = MAX_ENERGY;
-
-    time += deltaTime;
-
-    if (time > MAX_TIME)
-        time = MAX_TIME;
-
-    if (energy < 0)
-        energy = 0;
-
-    if (time < 0)
-        time = 0;
-
-
+    energy = clampInt(energy + deltaEnergy, 0, MAX_ENERGY);
+    time = clampInt(time + deltaTime, 0, MAX_TIME);
 }
 
+// adds points
 void applyScoreDelta(int& score, int deltaScore)
 {
-    score += deltaScore;
+    score = score + deltaScore;
 }
 
+// true if the item is in the bag
 bool hasItem(const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount, char itemSymbol)
 {
-
-    for (int i = 0; i < inventoryCount; i++)
-    {
-        if (inventory[i] == itemSymbol)
-        return true;
+    for (int i = 0; i < inventoryCount; i++) {
+        if (inventory[i] == itemSymbol) {
+            return true;
+        }
     }
-
     return false;
-
 }
 
+// puts an item in the bag
 bool addItem(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount, char itemSymbol)
 {
-
-    if (inventoryCount < MAX_INVENTORY_CAPACITY)
-    {
-        inventory[inventoryCount] = itemSymbol;
-        inventoryCount++;
-        return true;
+    if (inventoryCount >= MAX_INVENTORY_CAPACITY) {
+        return false;
     }
-    return false;
-
+    inventory[inventoryCount] = itemSymbol;
+    inventoryCount++;
+    return true;
 }
 
+// takes an item out of the bag
 bool removeItem(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount, char itemSymbol)
 {
-
-    if (inventoryCount == 0)
-        return false;
-
-    int index = -1;
-
-    for (int i = 0; i < inventoryCount; i++)
-    {
-        if (inventory[i] == itemSymbol)
-        {
-            index = i;
+    // find it
+    int found_at = -1;
+    for (int i = 0; i < inventoryCount; i++) {
+        if (inventory[i] == itemSymbol) {
+            found_at = i;
             break;
         }
     }
-
-    if (index == -1)
+    if (found_at == -1) {
         return false;
-
-    for (int i = index; i < inventoryCount - 1; i++)
-    {
-        inventory[i] = inventory[i + 1];
-
     }
 
+    // move the rest of items to left to fill gap
+    for (int i = found_at; i < inventoryCount - 1; i++) {
+        inventory[i] = inventory[i + 1];
+    }
     inventoryCount--;
     return true;
-
 }
-
-

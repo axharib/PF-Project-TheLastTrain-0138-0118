@@ -12,3 +12,8 @@ add_executable(last_train ${CORE_SOURCES})
 
 set_property(TARGET last_train PROPERTY
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+
+add_custom_command(TARGET last_train POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/data $<TARGET_FILE_DIR:last_train>/data)

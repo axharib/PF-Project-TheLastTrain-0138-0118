@@ -1,78 +1,71 @@
 #include "util.h"
 #include <iostream>
-// Primitive helper utilities, clamping, and screen control
+#include <cstdlib>
+using namespace std;
 
+
+
+// limits the number between max and min
 int clampInt(int val, int minVal, int maxVal)
 {
-
-	if (val > maxVal)
-		return maxVal;
-	if (val < minVal)
-		return minVal;
-
-	return val;
-
+    if (val < minVal) {
+        return minVal;
+    }
+    if (val > maxVal) {
+        return maxVal;
+    }
+    return val;
 }
 
+// removes spaces from the start and end of text
 void trimWhitespace(char* str)
 {
-	int index = 0;
-	int start = 0;
-	
-	int last = 0;
+    // skip spaces at the front
+    int read_spot = 0;
+    while (str[read_spot] == ' ') {
+        read_spot++;
+    }
 
-	while (str[index] == ' ')
-		index++;
+    // slide the rest to the front, remember the last letter
+    int write_spot = 0;
+    int end_spot = 0;
+    while (str[read_spot] != '\0') {
+        str[write_spot] = str[read_spot];
+        if (str[read_spot] != ' ') {
+            end_spot = write_spot + 1;
+        }
+        read_spot++;
+        write_spot++;
+    }
 
-	while (str[index] != '\0')
-	{
-		str[start] = str[index];
-
-		if (str[index] != ' ')
-			last = start + 1;
-
-		index++;
-		start++;
-	}
-
-	str[last] = '\0';
-
-	
-
+    // cut off the spaces at the end
+    str[end_spot] = '\0';
 }
 
+// true if both texts have exactly the same letters
 bool stringEquals(const char* a, const char* b)
 {
-	int same = 1;
-	int i = 0;
-	while (a[i] != '\0' && b[i] != '\0')
-	{
-		if (a[i] != b[i])
-			return false;
-		i++;
-		
-
-	}
-
-	if (a[i] == b[i])
-		return true;
-
-	return false;
-
+    int i = 0;
+    while (a[i] != '\0' && b[i] != '\0') {
+        if (a[i] != b[i]) {
+            return false;
+        }
+        i++;
+    }
+    // both have to end at the same spot
+    return a[i] == b[i];
 }
 
+// prints the title
 void printHeader(const char* title)
 {
-
-	std::cout << "==============================" << std::endl;
-	std::cout << title << std::endl;
-	std::cout << "==============================" << std::endl;
-
+    cout << "==============================\n";
+    cout << title << "\n";
+    cout << "==============================\n";
 }
 
+// clears the console (windows)
 void clearScreen()
 {
-
-	system("cls");
-
+    system("cls");
 }

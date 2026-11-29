@@ -4,26 +4,30 @@
 #include <iostream>
 using namespace std;
 
-// room names, [floor][room], same order as the brief
-const char* room_names[NUM_FLOORS][ROOMS_PER_FLOOR] = {
-    {"Entrance Lobby", "Reception", "Waiting Area", "Utility Room"},
-    {"Lounge", "Archive", "Lab", "Meeting Room"},
-    {"Stairwell Annex", "Security Vestibule", "Animal Room", "Control Room"},
-    {"First Aid Station", "Medical Room", "Maintenance Corridor", "Office"},
-    {"Security Room", "Train Boarding Platform", "Storage Room", "Observation Deck"}
-};
+// Terminal UI and dashboard rendering
 
-void renderDashboard(int player_floor, int player_room, int energy, int time, int score,
-    const char inventory[MAX_INVENTORY_CAPACITY], int inventory_count,
-    int emergency_trips_left)
+
+// ---------------- DASHBOARD ----------------
+void renderDashboard(int playerFloor, int playerRoom, int energy, int time, int score,
+    const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
+    int emergencyTripsLeft)
 {
+    // room names
+    const char* room_names[NUM_FLOORS][ROOMS_PER_FLOOR] = {
+        {"Entrance Lobby", "Reception", "Waiting Area", "Utility Room"},
+        {"Lounge", "Archive", "Lab", "Meeting Room"},
+        {"Stairwell Annex", "Security Vestibule", "Animal Room", "Control Room"},
+        {"First Aid Station", "Medical Room", "Maintenance Corridor", "Office"},
+        {"Security Room", "Train Boarding Platform", "Storage Room", "Observation Deck"}
+    };
+
     cout << "\n================ STATUS ================\n";
 
     // where am i
-    cout << "Location : F" << player_floor << "-R" << player_room;
-    if (player_floor >= 1 && player_floor <= NUM_FLOORS &&
-        player_room >= 1 && player_room <= ROOMS_PER_FLOOR) {
-        cout << " (" << room_names[player_floor - 1][player_room - 1] << ")";
+    cout << "Location : F" << playerFloor << "-R" << playerRoom;
+    if (playerFloor >= 1 && playerFloor <= NUM_FLOORS &&
+        playerRoom >= 1 && playerRoom <= ROOMS_PER_FLOOR) {
+        cout << " (" << room_names[playerFloor - 1][playerRoom - 1] << ")";
     }
     cout << "\n";
 
@@ -33,27 +37,37 @@ void renderDashboard(int player_floor, int player_room, int energy, int time, in
     cout << "Score    : " << score << "\n";
 
     // bag
-    cout << "Bag (" << inventory_count << "/" << MAX_INVENTORY_CAPACITY << "): ";
-    if (inventory_count == 0) {
+    cout << "Bag (" << inventoryCount << "/" << MAX_INVENTORY_CAPACITY << "): ";
+    if (inventoryCount == 0) {
         cout << "empty";
     }
-    for (int i = 0; i < inventory_count; i++) {
+    for (int i = 0; i < inventoryCount; i++) {
         cout << getEntityName(inventory[i]);
-        if (i < inventory_count - 1) {
+        if (i < inventoryCount - 1) {
             cout << ", ";
         }
     }
     cout << "\n";
 
-    cout << "Lift 2 emergency trips: " << emergency_trips_left << "\n";
+    cout << "Lift 2 emergency trips: " << emergencyTripsLeft << "\n";
     cout << "========================================\n";
 }
 
+// room detail 
 void renderRoomDetails(int floor, int room,
-    const char room_entities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-    int entity_count)
+    const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+    int entityCount)
 {
+    // room names
+    const char* room_names[NUM_FLOORS][ROOMS_PER_FLOOR] = {
+        {"Entrance Lobby", "Reception", "Waiting Area", "Utility Room"},
+        {"Lounge", "Archive", "Lab", "Meeting Room"},
+        {"Stairwell Annex", "Security Vestibule", "Animal Room", "Control Room"},
+        {"First Aid Station", "Medical Room", "Maintenance Corridor", "Office"},
+        {"Security Room", "Train Boarding Platform", "Storage Room", "Observation Deck"}
+    };
 
+    // safety check stay inside the arrays
     if (floor < 1 || floor > NUM_FLOORS || room < 1 || room > ROOMS_PER_FLOOR) {
         cout << "Unknown room.\n";
         return;
@@ -65,19 +79,20 @@ void renderRoomDetails(int floor, int room,
     cout << "\nYou are in F" << floor << "-R" << room
         << " (" << room_names[floor_index][room_index] << ")\n";
 
-    if (entity_count == 0) {
+    if (entityCount == 0) {
         cout << "The room looks empty.\n";
         return;
     }
 
     cout << "You can see:\n";
-    for (int i = 0; i < entity_count; i++) {
-        char thing = room_entities[floor_index][room_index][i];
+    for (int i = 0; i < entityCount; i++) {
+        char thing = roomEntities[floor_index][room_index][i];
         cout << " - " << getEntityName(thing) << " (" << thing << ")\n";
     }
 }
 
-void renderAsciiBuilding(int player_floor, int player_room)
+// ASCII map layout
+void renderAsciiBuilding(int playerFloor, int playerRoom)
 {
     // what's between room 1-2, 2-3, 3-4 on each floor (F1 first)
     // ' ' means no direct link (F1/F2 middle is lift 1)
@@ -99,7 +114,7 @@ void renderAsciiBuilding(int player_floor, int player_room)
         for (int room = 1; room <= ROOMS_PER_FLOOR; room++) {
 
             // mark the player's room
-            if (floor == player_floor && room == player_room) {
+            if (floor == playerFloor && room == playerRoom) {
                 cout << "[ YOU ]";
             }
             else {
@@ -125,6 +140,8 @@ void renderAsciiBuilding(int player_floor, int player_room)
         if (floor == 2) cout << "S1                      L1\n";   // F1 <-> F2
     }
 }
+
+// check list 
 void renderObjectivesChecklist(const bool objectives[NUM_OBJECTIVES])
 {
     // names in the same order as state.h

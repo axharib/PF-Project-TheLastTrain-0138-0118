@@ -9,7 +9,7 @@ bool canUseLift2(int fromFloor, int fromRoom, int toRoom, int toFloor, bool lift
 
 bool unlockFloor3Door(const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount);
 bool installFuseControlPanel(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                             bool objectives[NUM_OBJECTIVES], int& score);
+    bool objectives[NUM_OBJECTIVES], int& score);
 bool verifyCabinetCode(const char* enteredCode, const bool objectives[NUM_OBJECTIVES]);
 
 #endif // SWITCHES_H

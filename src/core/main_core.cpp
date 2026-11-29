@@ -4,20 +4,21 @@
 #include "viewer_iface.h"
 #include <iostream>
 #include <fstream>
-
+#include <filesystem>
 
 using namespace std;
 
 int main() {
     // Player State Primitives
-    
+
+    std::filesystem::create_directories("out");
 
     int playerFloor = 1;
     int playerRoom = 1;
     int energy = INITIAL_ENERGY;
     int time = INITIAL_TIME;
     int score = INITIAL_SCORE;
-    
+
     char inventory[MAX_INVENTORY_CAPACITY];
     int inventoryCount = 0;
     int emergencyTripsLeft = 0;
@@ -30,8 +31,8 @@ int main() {
     char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM];
     int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR] = { 0 };
 
-    const char* mapFile = "../../../data/building.txt";
-    const char* initStateFile = "../../../data/initial-state.txt";
+    const char* mapFile = "data/building.txt";
+    const char* initStateFile = "data/initial-state.txt";
 
     if (!loadBuildingMap(mapFile, horizontalConn, roomEntities, entityCounts)) {
         std::cerr << "Error: Could not load " << mapFile << "\n";
@@ -40,7 +41,7 @@ int main() {
 
 
     if (!loadInitialState(initStateFile, playerFloor, playerRoom, energy, time, score,
-                          inventory, inventoryCount, objectives, emergencyTripsLeft)) {
+        inventory, inventoryCount, objectives, emergencyTripsLeft)) {
         std::cerr << "Error: Could not load " << initStateFile << "\n";
         return 1;
     }
@@ -50,19 +51,10 @@ int main() {
     std::cout << "===========================================\n";
 
     runSimulation(playerFloor, playerRoom, energy, time, score,
-                  inventory, inventoryCount, objectives, emergencyTripsLeft,
-                  horizontalConn, roomEntities, entityCounts);
-
-
-    
-
-    bool loaded = loadBuildingMap("../../../data/building.txt",
+        inventory, inventoryCount, objectives, emergencyTripsLeft,
         horizontalConn, roomEntities, entityCounts);
 
-    if (loaded)
-        cout << "Map loaded successfully!" << endl;
-    else
-        cout << "Failed to load map!" << endl;
+
 
 
     return 0;
