@@ -4,9 +4,7 @@
 #include <iostream>
 
 
-#include <filesystem>
-#include <cstring>
-#include <cerrno>
+
 
 
 using namespace std;
@@ -183,13 +181,13 @@ bool writeGameSummaryReport(const char* filename,
     int score, int remainingEnergy, int remainingTime,
     const bool objectives[NUM_OBJECTIVES], bool victory)
 {
-    fstream summary_file(filename, ios::out);
+    ofstream summary_file(filename, ios::out);
+    
     if (!summary_file.is_open()) {
-        cout << "Error: could not write summary to " << filename << "\n"
-            << "  Reason : " << std::strerror(errno) << "\n"
-            << "  Run dir: " << std::filesystem::current_path().string() << "\n";
+        cout << "Error: could not write summary to " << filename << "\n";
         return false;
     }
+    
     // names in the same order as state.h
     const char* objective_names[NUM_OBJECTIVES] = {
         "Master key collected",
